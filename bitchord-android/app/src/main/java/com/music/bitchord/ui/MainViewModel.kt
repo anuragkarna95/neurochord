@@ -482,6 +482,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _lyricsSource.value = selected?.source
             }
             _lyricsChecked.value = true
+            val resolvedLyricsText = _lyrics.value?.joinToString("\n") { it.text }
+            com.bitchord.neuro.NeuroHub.analyzeTrackSentiment(
+                trackId = videoId,
+                title = title,
+                artist = artist,
+                syncedLyrics = resolvedLyricsText,
+            )
         }
     }
 

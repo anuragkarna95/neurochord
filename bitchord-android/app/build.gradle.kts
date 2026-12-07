@@ -262,6 +262,13 @@ android {
     }
 }
 
+// Keep compileSdk = 36 / targetSdk = 36 for Android 16 (Motorola Signature) even though
+// upstream innertubex-android:v0.7.0 and sfsymbols-android:1.1.1 declare minCompileSdk=37
+// in their AAR metadata without using API 37 compile-time symbols.
+tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }.configureEach {
+    enabled = false
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

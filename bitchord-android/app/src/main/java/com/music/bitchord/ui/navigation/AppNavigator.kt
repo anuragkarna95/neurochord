@@ -55,6 +55,9 @@ sealed interface AppRoute {
 
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute
+
+    /** NeuroChord Neuro-Taste Lab (psychoacoustic radar, burnout feed, encrypted settings). */
+    data object NeuroTasteLab : AppRoute
 }
 
 /**

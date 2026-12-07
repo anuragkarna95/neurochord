@@ -87,7 +87,7 @@ class AiSynthAudioProcessor(
         if (block.frameCount <= 0) return
         val current = state
         if (!current.isProcessingActive) return
-        processFloatInterleaved(block.data, block.frameCount, block.channelCount, current)
+        processFloatInterleaved(block.samples, block.frameCount, block.channelCount, current)
     }
 
     // ------------------------------------------------------------------

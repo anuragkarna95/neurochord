@@ -94,3 +94,7 @@
 -dontwarn org.conscrypt.**
 -dontwarn com.android.org.conscrypt.**
 -dontwarn io.github.muntashirakon.adb.**
+
+# NeuroChord Room entities, kotlinx.serialization DTOs, and QNN reflection hooks
+-keep class com.bitchord.neuro.** { *; }
+-keep class com.bitchord.synth.** { *; }
