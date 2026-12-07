@@ -24,14 +24,17 @@ class AiSynthAudioProcessorTest {
         processor.updateState(SynthEngineState(preset = SynthPreset.ORIGINAL, entrainmentEnabled = false))
 
         assertFalse(processor.isEngaged)
-        val input = FloatArray(512) { i -> sin(2.0 * PI * 440.0 * (i / 2) / 48_000.0).toFloat() * 0.5f }
-        val expected = input.copyOf()
+        val block = AudioBlock(channelCount = 2, capacityFrames = 256)
+        block.setFrameCount(256)
+        for (i in 0 until 512) {
+            block.samples[i] = sin(2.0 * PI * 440.0 * (i / 2) / 48_000.0).toFloat() * 0.5f
+        }
+        val expected = block.samples.copyOf()
 
-        val block = AudioBlock(data = input, frameCount = 256, channelCount = 2)
         processor.process(block)
 
-        for (i in input.indices) {
-            assertEquals(expected[i], input[i], 0.0f)
+        for (i in 0 until 512) {
+            assertEquals(expected[i], block.samples[i], 0.0f)
         }
     }
 
@@ -51,15 +54,15 @@ class AiSynthAudioProcessorTest {
 
         assertTrue(processor.isEngaged)
         // Silent input so we observe pure entrainment carrier output
-        val samples = FloatArray(4096) { 0.0f }
-        val block = AudioBlock(data = samples, frameCount = 2048, channelCount = 2)
+        val block = AudioBlock(channelCount = 2, capacityFrames = 2048)
+        block.setFrameCount(2048)
         processor.process(block)
 
         var maxAmp = 0.0f
         var diffSum = 0.0f
         for (i in 0 until 2048) {
-            val l = samples[i * 2]
-            val r = samples[i * 2 + 1]
+            val l = block.samples[i * 2]
+            val r = block.samples[i * 2 + 1]
             maxAmp = maxOf(maxAmp, abs(l), abs(r))
             diffSum += abs(l - r)
         }

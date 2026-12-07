@@ -94,6 +94,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -2937,6 +2938,46 @@ private fun BitChordApp(
                 }
             },
         )
+
+        var showNeuroSynthSheet by remember { mutableStateOf(false) }
+        val neuroSentiment by com.bitchord.neuro.NeuroHub.currentSentiment.collectAsState()
+        val neuroPosMs = player.position.positionMs
+        LaunchedEffect(displayedSong.videoId, neuroPosMs / 2000L) {
+            com.bitchord.neuro.NeuroHub.telemetryTracker?.updateProgress(
+                positionMs = neuroPosMs,
+                durationMs = player.durationMs,
+            )
+            com.bitchord.neuro.NeuroHub.checkMoodPilotAtProgress(
+                trackId = displayedSong.videoId,
+                artist = displayedSong.artist,
+                positionMs = neuroPosMs,
+                durationMs = player.durationMs,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = 12.dp, end = 16.dp),
+            contentAlignment = Alignment.TopEnd,
+        ) {
+            com.bitchord.neuro.ui.NeuroSentimentPill(
+                sentiment = neuroSentiment,
+                onClick = { showNeuroSynthSheet = true },
+            )
+        }
+        if (showNeuroSynthSheet) {
+            com.bitchord.neuro.ui.AiSynthMoodPilotBottomSheet(
+                trackId = displayedSong.videoId,
+                trackTitle = displayedSong.title,
+                trackArtist = displayedSong.artist,
+                onDismiss = { showNeuroSynthSheet = false },
+                onOpenTasteLab = {
+                    dismissPlayer()
+                    navigator.push(AppRoute.NeuroTasteLab)
+                },
+            )
+        }
     }
 
     // One step back, from anywhere: the page on top of the stack, then a mood
@@ -3269,6 +3310,10 @@ private fun BitChordApp(
                             EqualizerPresetPage(
                                 onChosen = { navigator.pop() },
                                 contentPadding = listPadding,
+                            )
+                        } else if (pageRoute == AppRoute.NeuroTasteLab) {
+                            com.bitchord.neuro.ui.NeuroTasteLabScreen(
+                                onBack = { navigator.pop() },
                             )
                         } else if (pageRoute is AppRoute.SettingsChoice) {
                             SettingsChoicePage(
@@ -4008,6 +4053,7 @@ private fun BitChordApp(
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+                        AppRoute.NeuroTasteLab -> "Neuro-Taste Lab"
                         AppRoute.Replay -> stringResource(R.string.replay)
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()

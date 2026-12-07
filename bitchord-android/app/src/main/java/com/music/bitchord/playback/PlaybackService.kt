@@ -1962,6 +1962,7 @@ class PlaybackService : MediaLibraryService() {
         // playback starts and when the queue moves on while already playing.
         lastRepeatMode = exoPlayer.repeatMode
         exoPlayer.addListener(playbackListener)
+        com.bitchord.neuro.NeuroHub.telemetryTracker?.let { exoPlayer.addListener(it) }
         // After the player exists and before the session is built: the
         // session's wrapper reports the user's actions to it.
         partySync = PartySync(scope) { player }.also { it.start() }
@@ -4231,6 +4232,7 @@ class PlaybackService : MediaLibraryService() {
         setSessionOwner(incoming, owns = true)
 
         outgoing.removeListener(playbackListener)
+        com.bitchord.neuro.NeuroHub.telemetryTracker?.let { outgoing.removeListener(it) }
         outgoing.removeAnalyticsListener(formatListener)
         // The fields move before the listeners are attached, so anything the
         // first callback reads already describes the new arrangement.
@@ -4240,6 +4242,7 @@ class PlaybackService : MediaLibraryService() {
         activeFilter = spareFilter
         spareFilter = heldFilter
         incoming.addListener(playbackListener)
+        com.bitchord.neuro.NeuroHub.telemetryTracker?.let { incoming.addListener(it) }
         incoming.addAnalyticsListener(formatListener)
         adoptFormatOf(incoming)
 
