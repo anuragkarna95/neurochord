@@ -1,0 +1,28 @@
+# OS & Editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.env
+.env.local
+
+# Android / Gradle
+bitchord-android/.gradle/
+bitchord-android/**/build/
+bitchord-android/local.properties
+bitchord-android/keystore.properties
+bitchord-android/*.jks
+bitchord-android/*.keystore
+bitchord-android/app/*.jks
+bitchord-android/app/*.keystore
+*.apk
+*.aab
