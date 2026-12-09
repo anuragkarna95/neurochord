@@ -448,3 +448,106 @@ def narada_stream(
         active_regime_id=0,
         model_used=HYDROGEN_MODEL if x_gemini_api_key else f"{HYDROGEN_MODEL}-local-fallback",
     )
+
+
+# ---------------------------------------------------------------------------
+# NeuroForge, Merged-Stream/Replan & SFT JSONL Export Endpoints
+# ---------------------------------------------------------------------------
+
+from fastapi.responses import PlainTextResponse
+from app.neuroforge import NeuroForgeEngine
+from app.optimize_rubric import export_sft_jsonl
+
+neuroforge_engine = NeuroForgeEngine(unsupervised_core=unsupervised_core, agent_factory=agent_factory)
+
+
+class NeuroForgeGenerateRequest(BaseModel):
+    vibe_seed: str = "Lucid Nostalgia"
+    target_bpm: float = 92.0
+    musical_key: str = "D minor"
+    brainwave_band: str = "theta"
+    regime_id: int = 0
+    hardware_profile: dict[str, Any] = Field(default_factory=dict)
+    avoid_motifs: list[str] = Field(default_factory=list)
+    n_candidates: int = Field(default=3, ge=1, le=5)
+    colab_worker_url: Optional[str] = None
+
+
+class NeuroForgeFeedbackRequest(BaseModel):
+    track_id: str
+    liked: bool
+    completion_ratio: float = 0.9
+
+
+class ReplanRequest(BaseModel):
+    skipped_track_id: str
+    skip_latency_ms: int = 4000
+    current_bpm: float = 104.0
+    target_feel: str = "Lucid Nostalgia"
+
+
+@app.post("/v1/neuro/merged-stream")
+def merged_stream(req: NextDeckRequest) -> dict[str, Any]:
+    return build_next_deck(req)
+
+
+@app.post("/v1/neuro/replan")
+def replan_on_instant_skip(req: ReplanRequest) -> dict[str, Any]:
+    analytics_bus.log_event(
+        track_id=req.skipped_track_id,
+        bpm=req.current_bpm,
+        completion_ratio=0.05,
+        skip_latency_ms=req.skip_latency_ms,
+        swipes_to_accept=1,
+    )
+    agent_factory.train_neural_agent(
+        name="skip_gru",
+        features=[(req.current_bpm - 100.0) / 50.0, 0.0, 0.0, 0.4, 0.05, 0.25, 0.8, 0.0],
+        swipes_to_accept=1,
+        completion_ratio=0.05,
+        skip_latency_ms=req.skip_latency_ms,
+    )
+    replanned = playlist_merger.build_next_deck(
+        current_bpm=max(68.0, req.current_bpm - 10.0),
+        current_mood="Re-Calibrated Calm Pivot",
+        target_feel=req.target_feel,
+        mode="ACTIVE_PROBE",
+    )
+    return {"replanned": True, **replanned}
+
+
+@app.get("/v1/neuro/export-sft-jsonl", response_class=PlainTextResponse)
+def get_sft_jsonl(limit: int = 200) -> str:
+    return export_sft_jsonl(analytics_bus, limit=limit)
+
+
+@app.get("/v1/neuroforge/feed")
+def neuroforge_feed(limit: int = 20) -> dict[str, Any]:
+    return {"tracks": neuroforge_engine.list_feed(limit=limit)}
+
+
+@app.post("/v1/neuroforge/generate")
+def neuroforge_generate(
+    req: NeuroForgeGenerateRequest,
+    x_colab_remix_url: Optional[str] = Header(default=None),
+) -> dict[str, Any]:
+    return neuroforge_engine.generate_best_of_n(
+        vibe_seed=req.vibe_seed,
+        target_bpm=req.target_bpm,
+        musical_key=req.musical_key,
+        brainwave_band=req.brainwave_band,
+        regime_id=req.regime_id,
+        hardware_profile=req.hardware_profile,
+        avoid_motifs=req.avoid_motifs,
+        n_candidates=req.n_candidates,
+        colab_worker_url=req.colab_worker_url or x_colab_remix_url,
+    )
+
+
+@app.post("/v1/neuroforge/feedback")
+def neuroforge_feedback(req: NeuroForgeFeedbackRequest) -> dict[str, Any]:
+    return neuroforge_engine.record_feedback(
+        track_id=req.track_id,
+        liked=req.liked,
+        completion_ratio=req.completion_ratio,
+    )
