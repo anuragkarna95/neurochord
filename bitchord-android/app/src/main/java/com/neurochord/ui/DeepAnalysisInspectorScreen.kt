@@ -1,8 +1,6 @@
 package com.neurochord.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,11 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -27,14 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.neurochord.bandit.PlayNextDeckController
 
 @Immutable
@@ -47,9 +42,8 @@ data class AgentInspectorRow(
 )
 
 /**
- * Phase 6: Deep Analysis & PyTorch Agent Inspector Screen.
- * Surfaces live PyTorch agent loss curves, VQ-VAE regime map, epistemic uncertainty timeline,
- * Tri-Pool mix ratio, 30-day `swipes_to_accept` analytics, and manual Retrain / Dispose buttons.
+ * Native MaterialTheme **Settings -> NeuroChord Intelligence** screen (Deep Analysis & PyTorch
+ * Agent Inspector). Zero hardcoded colors; strictly inherits `MaterialTheme.colorScheme`.
  */
 @Composable
 fun DeepAnalysisInspectorScreen(
@@ -69,106 +63,112 @@ fun DeepAnalysisInspectorScreen(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFF0C0E17))
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text("Deep Analysis & Agents", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Avg Swipes-to-Accept: ${"%.2f".format(deckState.avgSwipesToAccept)} • Mode: ${deckState.mode}",
-                    color = Color(0xFF3CE3D6),
-                    fontSize = 11.sp,
-                )
-            }
-            OutlinedButton(onClick = onBack) {
-                Text("Done", color = Color(0xFF3CE3D6), fontSize = 12.sp)
-            }
-        }
+    val primaryCol = MaterialTheme.colorScheme.primary
+    val tertiaryCol = MaterialTheme.colorScheme.tertiary
 
-        // Loss & Epistemic Uncertainty Timeline
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.fillMaxSize(),
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(Color(0xCC161A2C))
-                .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(18.dp))
-                .padding(14.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("PyTorch Loss & Epistemic Uncertainty", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            Canvas(modifier = Modifier.fillMaxWidth().height(90.dp)) {
-                val lossPts = listOf(0.52f, 0.41f, 0.33f, 0.27f, 0.21f, 0.16f, 0.14f)
-                val uncPts = listOf(0.28f, 0.24f, 0.18f, 0.15f, 0.11f, 0.08f, 0.06f)
-                val step = size.width / (lossPts.size - 1)
-                fun drawLineCurve(pts: List<Float>, col: Color) {
-                    val path = Path()
-                    pts.forEachIndexed { idx, v ->
-                        val x = idx * step
-                        val y = size.height * (1f - v.coerceIn(0.05f, 0.95f))
-                        if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                    }
-                    drawPath(path, color = col, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
-                }
-                drawLineCurve(lossPts, Color(0xFF7C6CFF))
-                drawLineCurve(uncPts, Color(0xFF3CE3D6))
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Tri-Pool Mix: Anchor 45% • Trajectory 40% • Active Probe 15%",
-                color = Color.White.copy(alpha = 0.72f),
-                fontSize = 11.sp,
-            )
-        }
-
-        // PyTorch Neural Micro-Agents Registry
-        Text("PyTorch Neural Micro-Agents (${agents.size}/8)", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        agents.forEach { ag ->
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xCC161A2C))
-                    .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(14.dp))
-                    .padding(12.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("${ag.name} (${ag.arch})", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Column {
+                    Text("NeuroChord Intelligence", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Steps: ${ag.trainSteps} • Loss: ${"%.3f".format(ag.lastLoss)} • ${if (ag.isPermanent) "Permanent" else "Ephemeral"}",
-                        color = Color.White.copy(alpha = 0.65f),
-                        fontSize = 11.sp,
+                        "Avg Swipes-to-Accept: ${"%.2f".format(deckState.avgSwipesToAccept)} • Mode: ${deckState.mode}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(
-                        onClick = {
-                            agents = agents.map {
-                                if (it.name == ag.name) {
-                                    it.copy(trainSteps = it.trainSteps + 1, lastLoss = (it.lastLoss * 0.92f).coerceAtLeast(0.02f))
-                                } else {
-                                    it
+                OutlinedButton(onClick = onBack) { Text("Done") }
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("PyTorch Loss & Epistemic Uncertainty", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(8.dp))
+                    Canvas(modifier = Modifier.fillMaxWidth().height(86.dp)) {
+                        val lossPts = listOf(0.52f, 0.41f, 0.33f, 0.27f, 0.21f, 0.16f, 0.14f)
+                        val uncPts = listOf(0.28f, 0.24f, 0.18f, 0.15f, 0.11f, 0.08f, 0.06f)
+                        val step = size.width / (lossPts.size - 1)
+                        fun drawCurve(pts: List<Float>, col: Color) {
+                            val path = Path()
+                            pts.forEachIndexed { idx, v ->
+                                val x = idx * step
+                                val y = size.height * (1f - v.coerceIn(0.05f, 0.95f))
+                                if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                            }
+                            drawPath(path, color = col, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
+                        }
+                        drawCurve(lossPts, primaryCol)
+                        drawCurve(uncPts, tertiaryCol)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Tri-Pool Mix: Anchor 45% • Trajectory 40% • Active Probe 15%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Text("Neural Micro-Agents (${agents.size}/8)", style = MaterialTheme.typography.titleSmall)
+            agents.forEach { ag ->
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${ag.name} (${ag.arch})", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Steps: ${ag.trainSteps} • Loss: ${"%.3f".format(ag.lastLoss)} • ${if (ag.isPermanent) "Permanent" else "Ephemeral"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(
+                                onClick = {
+                                    agents = agents.map {
+                                        if (it.name == ag.name) {
+                                            it.copy(
+                                                trainSteps = it.trainSteps + 1,
+                                                lastLoss = (it.lastLoss * 0.92f).coerceAtLeast(0.02f),
+                                            )
+                                        } else {
+                                            it
+                                        }
+                                    }
+                                },
+                            ) { Text("Retrain") }
+                            if (!ag.isPermanent) {
+                                OutlinedButton(onClick = { agents = agents.filterNot { it.name == ag.name } }) {
+                                    Text("Dispose")
                                 }
                             }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C6CFF)),
-                    ) {
-                        Text("Retrain", fontSize = 11.sp, color = Color.White)
-                    }
-                    if (!ag.isPermanent) {
-                        OutlinedButton(onClick = { agents = agents.filterNot { it.name == ag.name } }) {
-                            Text("Dispose", fontSize = 11.sp, color = Color(0xFFFFB547))
                         }
                     }
                 }

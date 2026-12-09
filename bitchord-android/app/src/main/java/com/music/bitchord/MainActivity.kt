@@ -67,6 +67,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -2939,12 +2941,23 @@ private fun BitChordApp(
             },
         )
 
-        var showNeuroSynthSheet by remember { mutableStateOf(false) }
-        var showHardwareSheet by remember { mutableStateOf(false) }
+        var showNaradaSheet by remember { mutableStateOf(false) }
+        var showUnifiedAudioSheet by remember { mutableStateOf(false) }
         var showPersonalizeSheet by remember { mutableStateOf(false) }
-        val neuroSentiment by com.bitchord.neuro.NeuroHub.currentSentiment.collectAsState()
         val activeHwProfile by com.neurochord.audio.hardware.HardwareAudioDetector.activeProfile.collectAsState()
+        val queueMutator = remember(controller) {
+            controller?.let { com.neurochord.bandit.Media3PlayerQueueMutator(it) }
+        }
         val neuroPosMs = player.position.positionMs
+        LaunchedEffect(displayedSong.videoId) {
+            controller?.let { c ->
+                val items = (0 until c.mediaItemCount).map { idx -> c.getMediaItemAt(idx) }
+                com.neurochord.bandit.PlayNextDeckController.populateFromLocalQueueFallback(
+                    queueItems = items,
+                    currentIndex = c.currentMediaItemIndex,
+                )
+            }
+        }
         LaunchedEffect(displayedSong.videoId, neuroPosMs / 2000L) {
             com.bitchord.neuro.NeuroHub.telemetryTracker?.updateProgress(
                 positionMs = neuroPosMs,
@@ -2957,53 +2970,79 @@ private fun BitChordApp(
                 durationMs = player.durationMs,
             )
         }
-        // Phase 6: Faded 60fps Reactive Background Equalizer
-        com.neurochord.ui.FadedGlassEqualizer()
+        // Ultra-subtle (max 8% alpha) 30fps zero-recomposition background equalizer
+        com.neurochord.ui.FadedBackgroundEqualizer()
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = 12.dp, start = 16.dp, end = 16.dp),
+                .padding(top = 8.dp, start = 16.dp, end = 16.dp),
         ) {
-            com.neurochord.ui.LiveHardwarePill(
-                profile = activeHwProfile,
-                onClick = { showHardwareSheet = true },
-                modifier = Modifier.align(Alignment.TopStart),
-            )
-            com.bitchord.neuro.ui.NeuroSentimentPill(
-                sentiment = neuroSentiment,
-                onClick = { showNeuroSynthSheet = true },
-                modifier = Modifier.align(Alignment.TopEnd),
-            )
-            com.neurochord.ui.HorizontalPlayNextSifter(
+            // Single clean native metadata line + 2 monochrome icons (Sparkle -> Narada, Sliders -> Audio/HW)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.neurochord.ui.NativeHardwareMetadataLine(
+                    profile = activeHwProfile,
+                    onClick = { showUnifiedAudioSheet = true },
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { showNaradaSheet = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = "Narada",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    IconButton(onClick = { showUnifiedAudioSheet = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = "Audio & Hardware",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+            // Subtle native Up Next horizontal Play-Next sifter wired directly to live Media3 queue
+            com.neurochord.ui.NativeUpNextSifterRow(
+                queueMutator = queueMutator,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 18.dp),
+                    .padding(bottom = 14.dp),
             )
         }
-        // Phase 5: Persistent Draggable Narada AI Companion Pop-Up
-        com.neurochord.narada.NaradaGlobalOverlay(
-            currentScreen = "NowPlaying",
-            trackId = displayedSong.videoId,
-            trackTitle = displayedSong.title,
-            trackArtist = displayedSong.artist,
-        )
-        if (showNeuroSynthSheet) {
-            com.bitchord.neuro.ui.AiSynthMoodPilotBottomSheet(
+        if (showNaradaSheet) {
+            com.neurochord.narada.NaradaModalSheet(
+                currentScreen = "NowPlaying",
                 trackId = displayedSong.videoId,
                 trackTitle = displayedSong.title,
                 trackArtist = displayedSong.artist,
-                onDismiss = { showNeuroSynthSheet = false },
+                onDismiss = { showNaradaSheet = false },
+                onOpenIntelligence = {
+                    dismissPlayer()
+                    navigator.push(AppRoute.DeepAnalysisInspector)
+                },
+            )
+        }
+        if (showUnifiedAudioSheet) {
+            com.neurochord.ui.UnifiedAudioHardwareSheet(
+                trackId = displayedSong.videoId,
+                trackTitle = displayedSong.title,
+                trackArtist = displayedSong.artist,
+                onDismiss = { showUnifiedAudioSheet = false },
                 onOpenTasteLab = {
                     dismissPlayer()
                     navigator.push(AppRoute.NeuroTasteLab)
                 },
-            )
-        }
-        if (showHardwareSheet) {
-            com.neurochord.ui.HardwareProfileSheet(
-                onDismiss = { showHardwareSheet = false },
                 onOpenPersonalize = { showPersonalizeSheet = true },
+                onOpenNeuroForge = {
+                    dismissPlayer()
+                    navigator.push(AppRoute.NeuroForge)
+                },
             )
         }
         if (showPersonalizeSheet) {

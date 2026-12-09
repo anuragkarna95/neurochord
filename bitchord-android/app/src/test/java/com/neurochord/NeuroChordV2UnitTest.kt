@@ -10,8 +10,11 @@ import com.neurochord.audio.hardware.IemModel
 import com.neurochord.audio.hardware.KzCastorProOptimizer
 import com.neurochord.bandit.PersonalNeuroBandit
 import com.neurochord.bandit.PlayNextDeckController
+import com.neurochord.bandit.PlayNextQueueMutator
 import com.neurochord.deeplink.DeepLinkRouter
 import com.neurochord.deeplink.NeuroDeepLink
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -98,14 +101,46 @@ class NeuroChordV2UnitTest {
     }
 
     @Test
-    fun playNextDeckTracksSwipesAndSteersToTargetGenre() {
-        PlayNextDeckController.selectCard(0)
-        PlayNextDeckController.selectCard(2)
-        assertEquals(2, PlayNextDeckController.state.value.selectedIndex)
-        assertTrue(PlayNextDeckController.state.value.swipesForCurrentSlot >= 1)
+    fun playNextDeckSettledPageMutatesLiveMedia3QueueAtCurrentIndexPlusOne() {
+        val queue = MutableList(6) { idx ->
+            MediaItem.Builder()
+                .setMediaId("track_$idx")
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle("Song $idx")
+                        .setArtist("Artist $idx")
+                        .build(),
+                )
+                .build()
+        }
+        var replacedIndex = -1
+        var replacedItem: MediaItem? = null
+        val fakeMutator = object : PlayNextQueueMutator {
+            override val currentMediaItemIndex: Int = 1
+            override val mediaItemCount: Int get() = queue.size
+            override fun replaceMediaItem(index: Int, mediaItem: MediaItem) {
+                replacedIndex = index
+                replacedItem = mediaItem
+                queue[index] = mediaItem
+            }
+            override fun addMediaItem(index: Int, mediaItem: MediaItem) {
+                queue.add(index, mediaItem)
+            }
+        }
 
-        PlayNextDeckController.steerDeckToGenreOrMood("Dark Synthwave")
-        assertTrue(PlayNextDeckController.state.value.lockedTPlus1Query.contains("synthwave", ignoreCase = true))
+        // Offline fallback populates 5 real playable tracks from queue
+        PlayNextDeckController.populateFromLocalQueueFallback(queue, currentIndex = 0)
+        assertEquals(5, PlayNextDeckController.state.value.cards.size)
+
+        // Swiping settledPage from 0 -> 2 invokes replaceMediaItem(currentIndex + 1, deck[2])
+        val expectedCard2 = PlayNextDeckController.state.value.cards[2]
+        PlayNextDeckController.onSettledPageChanged(settledPage = 2, queueMutator = fakeMutator)
+
+        assertEquals(2, replacedIndex) // currentMediaItemIndex (1) + 1
+        assertEquals(expectedCard2.videoId, replacedItem?.mediaId)
+        assertEquals(2, PlayNextDeckController.state.value.selectedIndex)
+        assertEquals(expectedCard2.title, PlayNextDeckController.state.value.lockedTPlus1Title)
+        assertTrue(PlayNextDeckController.state.value.swipesForCurrentSlot >= 1)
     }
 
     @Test
