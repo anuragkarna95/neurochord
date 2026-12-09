@@ -73,6 +73,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         PlayerPlatform.install(AndroidPlayerHost(this))
         com.music.bitchord.ui.AppUi.install(com.music.bitchord.ui.AndroidAppUiHost)
         com.bitchord.neuro.NeuroHub.init(this)
+        com.neurochord.audio.spatial.DolbyAtmosController.init(this)
+        com.neurochord.audio.hardware.HardwareAudioDetector.init(this)
         // The shared data layer (lyrics, the YouTube Music client) logs to
         // logcat on debug builds only, as the app's own DebugLog always has.
         if (BuildConfig.DEBUG) {

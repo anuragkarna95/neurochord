@@ -98,3 +98,4 @@
 # NeuroChord Room entities, kotlinx.serialization DTOs, and QNN reflection hooks
 -keep class com.bitchord.neuro.** { *; }
 -keep class com.bitchord.synth.** { *; }
+-keep class com.neurochord.** { *; }

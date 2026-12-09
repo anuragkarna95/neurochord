@@ -6,6 +6,8 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import com.neurochord.audio.AudiophileDspConfig
+import com.neurochord.audio.FftSpectrumFrame
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +25,12 @@ object NeuroSynthController {
 
     private val _state = MutableStateFlow(SynthEngineState())
     val state: StateFlow<SynthEngineState> = _state.asStateFlow()
+
+    private val _audiophileConfig = MutableStateFlow(AudiophileDspConfig())
+    val audiophileConfig: StateFlow<AudiophileDspConfig> = _audiophileConfig.asStateFlow()
+
+    private val _fftSpectrum = MutableStateFlow(FftSpectrumFrame())
+    val fftSpectrum: StateFlow<FftSpectrumFrame> = _fftSpectrum.asStateFlow()
 
     private val attachedProcessors = CopyOnWriteArrayList<AiSynthAudioProcessor>()
     private var initialized = false
@@ -70,6 +78,18 @@ object NeuroSynthController {
             attachedProcessors.add(processor)
         }
         processor.updateState(_state.value)
+        processor.updateAudiophileConfig(_audiophileConfig.value)
+    }
+
+    fun latestFftFrame(): FftSpectrumFrame =
+        attachedProcessors.firstOrNull()?.fftSpectrumFlow?.value ?: _fftSpectrum.value
+
+    fun updateAudiophileConfig(transform: (AudiophileDspConfig) -> AudiophileDspConfig) {
+        _audiophileConfig.update(transform)
+        val cfg = _audiophileConfig.value
+        for (proc in attachedProcessors) {
+            proc.updateAudiophileConfig(cfg)
+        }
     }
 
     fun unregisterProcessor(processor: AiSynthAudioProcessor) {

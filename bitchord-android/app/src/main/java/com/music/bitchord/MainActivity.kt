@@ -2940,7 +2940,10 @@ private fun BitChordApp(
         )
 
         var showNeuroSynthSheet by remember { mutableStateOf(false) }
+        var showHardwareSheet by remember { mutableStateOf(false) }
+        var showPersonalizeSheet by remember { mutableStateOf(false) }
         val neuroSentiment by com.bitchord.neuro.NeuroHub.currentSentiment.collectAsState()
+        val activeHwProfile by com.neurochord.audio.hardware.HardwareAudioDetector.activeProfile.collectAsState()
         val neuroPosMs = player.position.positionMs
         LaunchedEffect(displayedSong.videoId, neuroPosMs / 2000L) {
             com.bitchord.neuro.NeuroHub.telemetryTracker?.updateProgress(
@@ -2954,18 +2957,37 @@ private fun BitChordApp(
                 durationMs = player.durationMs,
             )
         }
+        // Phase 6: Faded 60fps Reactive Background Equalizer
+        com.neurochord.ui.FadedGlassEqualizer()
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = 12.dp, end = 16.dp),
-            contentAlignment = Alignment.TopEnd,
+                .padding(top = 12.dp, start = 16.dp, end = 16.dp),
         ) {
+            com.neurochord.ui.LiveHardwarePill(
+                profile = activeHwProfile,
+                onClick = { showHardwareSheet = true },
+                modifier = Modifier.align(Alignment.TopStart),
+            )
             com.bitchord.neuro.ui.NeuroSentimentPill(
                 sentiment = neuroSentiment,
                 onClick = { showNeuroSynthSheet = true },
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
+            com.neurochord.ui.HorizontalPlayNextSifter(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 18.dp),
             )
         }
+        // Phase 5: Persistent Draggable Narada AI Companion Pop-Up
+        com.neurochord.narada.NaradaGlobalOverlay(
+            currentScreen = "NowPlaying",
+            trackId = displayedSong.videoId,
+            trackTitle = displayedSong.title,
+            trackArtist = displayedSong.artist,
+        )
         if (showNeuroSynthSheet) {
             com.bitchord.neuro.ui.AiSynthMoodPilotBottomSheet(
                 trackId = displayedSong.videoId,
@@ -2976,6 +2998,17 @@ private fun BitChordApp(
                     dismissPlayer()
                     navigator.push(AppRoute.NeuroTasteLab)
                 },
+            )
+        }
+        if (showHardwareSheet) {
+            com.neurochord.ui.HardwareProfileSheet(
+                onDismiss = { showHardwareSheet = false },
+                onOpenPersonalize = { showPersonalizeSheet = true },
+            )
+        }
+        if (showPersonalizeSheet) {
+            com.neurochord.customize.HelloUiPersonalizeSheet(
+                onDismiss = { showPersonalizeSheet = false },
             )
         }
     }
