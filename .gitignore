@@ -26,3 +26,6 @@ bitchord-android/app/*.jks
 bitchord-android/app/*.keystore
 *.apk
 *.aab
+
+# Backend runtime SQLite & PyTorch checkpoints
+neurosynth-backend/data/

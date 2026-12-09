@@ -15,7 +15,7 @@ enum class SynthPreset(
     val defaultEntrainmentHz: Float,
 ) {
     ORIGINAL(
-        displayName = "Original",
+        displayName = "Original Master",
         defaultStemGains = StemGains(1.0f, 1.0f, 1.0f, 1.0f),
         lowShelfDb = 0.0f,
         midPresenceDb = 0.0f,
@@ -24,6 +24,17 @@ enum class SynthPreset(
         tapeSaturation = 0.0f,
         stereoWidth = 1.0f,
         defaultEntrainmentHz = 0.0f,
+    ),
+    STUDIO_CLARITY(
+        displayName = "Studio Clarity",
+        defaultStemGains = StemGains(vocals = 1.12f, drums = 1.05f, bass = 1.04f, other = 1.10f),
+        lowShelfDb = 0.8f,
+        midPresenceDb = 1.5f,
+        highShelfDb = 2.4f,
+        reverbWet = 0.08f,
+        tapeSaturation = 0.04f,
+        stereoWidth = 1.12f,
+        defaultEntrainmentHz = 10.0f,
     ),
     ORCHESTRAL_EPIC(
         displayName = "Orchestral Epic",
@@ -81,7 +92,7 @@ enum class SynthPreset(
         defaultEntrainmentHz = 3.0f,
     ),
     HIGH_FOCUS_BINAURAL(
-        displayName = "High-Focus Binaural",
+        displayName = "Hyper-Flow",
         defaultStemGains = StemGains(vocals = 0.45f, drums = 0.85f, bass = 0.95f, other = 1.15f),
         lowShelfDb = 0.5f,
         midPresenceDb = -0.5f,
@@ -89,15 +100,18 @@ enum class SynthPreset(
         reverbWet = 0.12f,
         tapeSaturation = 0.0f,
         stereoWidth = 1.10f,
-        defaultEntrainmentHz = 14.0f,
+        defaultEntrainmentHz = 38.0f,
     );
 
     companion object {
-        fun fromName(name: String?): SynthPreset =
-            entries.firstOrNull {
+        fun fromName(name: String?): SynthPreset {
+            if (name.equals("Original", ignoreCase = true)) return ORIGINAL
+            if (name.equals("High-Focus Binaural", ignoreCase = true)) return HIGH_FOCUS_BINAURAL
+            return entries.firstOrNull {
                 it.displayName.equals(name, ignoreCase = true) ||
                     it.name.equals(name, ignoreCase = true)
             } ?: ORIGINAL
+        }
     }
 }
 

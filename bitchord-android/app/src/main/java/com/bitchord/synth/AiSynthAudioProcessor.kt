@@ -7,6 +7,10 @@ import androidx.media3.common.util.UnstableApi
 import com.bitchord.synth.entrainment.BrainwaveEntrainmentGenerator
 import com.music.bitchord.playback.audio.AudioBlock
 import com.music.bitchord.playback.audio.FloatAudioProcessor
+import com.neurochord.audio.AudiophileDspConfig
+import com.neurochord.audio.AudiophileDspEngine
+import com.neurochord.audio.FftSpectrumFrame
+import kotlinx.coroutines.flow.StateFlow
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -31,10 +35,14 @@ import kotlin.math.tanh
 class AiSynthAudioProcessor(
     private val stemEngine: QnnStemEngine = QnnStemEngine(),
     val entrainment: BrainwaveEntrainmentGenerator = BrainwaveEntrainmentGenerator(),
+    val audiophileEngine: AudiophileDspEngine = AudiophileDspEngine(),
 ) : BaseAudioProcessor(), FloatAudioProcessor {
 
     @Volatile
     private var state: SynthEngineState = SynthEngineState()
+
+    val fftSpectrumFlow: StateFlow<FftSpectrumFrame>
+        get() = audiophileEngine.fftSpectrum
 
     private var sampleRate: Int = 48_000
     private var channelCount: Int = 2
@@ -56,7 +64,8 @@ class AiSynthAudioProcessor(
     private var scratchFloat = FloatArray(0)
 
     val isEngaged: Boolean
-        get() = state.isProcessingActive
+        get() = !audiophileEngine.currentConfig().bitPerfectDirect &&
+            (state.isProcessingActive || audiophileEngine.currentConfig().isAnyStageActive)
 
     fun updateState(newState: SynthEngineState) {
         state = newState
@@ -64,6 +73,10 @@ class AiSynthAudioProcessor(
         entrainment.targetFrequencyHz = newState.entrainmentHz
         entrainment.mixDb = newState.entrainmentMixDb
         entrainment.mode = newState.entrainmentMode
+    }
+
+    fun updateAudiophileConfig(config: AudiophileDspConfig) {
+        audiophileEngine.updateConfig(config)
     }
 
     fun currentState(): SynthEngineState = state
@@ -80,13 +93,21 @@ class AiSynthAudioProcessor(
         highAlpha = (1.0 - exp(-2.0 * PI * 4200.0 / sr)).toFloat()
         stemEngine.configure(this.sampleRate)
         entrainment.configure(this.sampleRate)
+        audiophileEngine.configure(this.sampleRate)
         clearFilterStates()
     }
 
     override fun process(block: AudioBlock) {
         if (block.frameCount <= 0) return
         val current = state
-        if (!current.isProcessingActive) return
+        val audioCfg = audiophileEngine.currentConfig()
+        if (audioCfg.bitPerfectDirect || (!current.isProcessingActive && !audioCfg.isAnyStageActive)) {
+            if (block.channelCount == 2) {
+                // Read-only FFT tap in bypass/direct mode (zero sample mutation)
+                audiophileEngine.processStereoInPlace(block.samples, block.frameCount)
+            }
+            return
+        }
         processFloatInterleaved(block.samples, block.frameCount, block.channelCount, current)
     }
 
@@ -127,8 +148,7 @@ class AiSynthAudioProcessor(
                 }
                 processFloatInterleaved(scratchFloat, frameCount, ch, current)
                 for (i in 0 until sampleCount) {
-                    val s = (scratchFloat[i].coerceIn(-1.0f, 1.0f) * 32767.0f).toInt().toShort()
-                    out.putShort(s)
+                    out.putShort(audiophileEngine.floatToPcm16(scratchFloat[i]))
                 }
             }
             C.ENCODING_PCM_FLOAT -> {
@@ -228,6 +248,11 @@ class AiSynthAudioProcessor(
                 data[idxL] = l.coerceIn(-1.0f, 1.0f)
                 data[idxR] = r.coerceIn(-1.0f, 1.0f)
             }
+        }
+
+        // 2b. 32-bit Float Audiophile Stage (10-Band EQ, Dual-Driver Overlay, Exciter, Atmos, Limiter, FFT)
+        if (channels == 2) {
+            audiophileEngine.processStereoInPlace(data, frameCount)
         }
 
         // 3. Brainwave entrainment modulation (binaural on headphones / isochronic on speakers)

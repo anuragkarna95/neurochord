@@ -1,0 +1,46 @@
+{
+  "profiles": [
+    {
+      "id": "flat_reference",
+      "name": "Flat Studio Reference",
+      "preampDb": 0.0,
+      "bands": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    },
+    {
+      "id": "kz_castor_pro_silver_uudd",
+      "name": "KZ Castor Pro Harman Silver (UUDD)",
+      "preampDb": -2.0,
+      "bands": [2.2, 1.5, 0.4, 1.2, 1.6, 0.6, -1.4, 0.5, -1.2, 1.0]
+    },
+    {
+      "id": "kz_castor_pro_black_uudd",
+      "name": "KZ Castor Pro Improved Bass Black (UUDD)",
+      "preampDb": -2.5,
+      "bands": [1.0, 0.4, -0.8, 1.4, 1.8, 0.8, -1.6, 0.4, -1.0, 1.2]
+    },
+    {
+      "id": "moondrop_chu2",
+      "name": "Moondrop Chu II",
+      "preampDb": -1.5,
+      "bands": [1.5, 0.8, -0.5, 0.4, 0.8, 0.2, -1.0, 0.6, -0.8, 1.2]
+    },
+    {
+      "id": "sony_wh1000xm5",
+      "name": "Sony WH-1000XM5",
+      "preampDb": -2.0,
+      "bands": [-2.5, -3.0, -1.8, 0.6, 1.4, 1.8, 1.2, 0.5, 1.0, 1.5]
+    },
+    {
+      "id": "airpods_pro_2",
+      "name": "Apple AirPods Pro 2",
+      "preampDb": -1.5,
+      "bands": [1.0, 0.5, -0.4, 0.5, 1.0, 0.6, -0.8, 0.4, 0.6, 1.2]
+    },
+    {
+      "id": "sennheiser_hd650",
+      "name": "Sennheiser HD 650",
+      "preampDb": -2.5,
+      "bands": [3.2, 2.0, -0.6, -0.4, 0.2, 0.5, 0.4, 1.2, 1.6, 2.0]
+    }
+  ]
+}
