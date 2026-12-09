@@ -1,10 +1,7 @@
 package com.neurochord.ui.neuroforge
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,10 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -30,9 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.neurochord.audio.hardware.HardwareAudioDetector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,7 +101,7 @@ object NeuroForgeController {
         val nextRegime = (seed.regimeId + 5) % 32
         val mutated = ForgedTrackUi(
             trackId = nextId,
-            title = "NeuroForge • Mutated Regime #$nextRegime",
+            title = "NeuroForge • Regime #$nextRegime",
             vibeSeed = "Cosmic Awe",
             bpm = (seed.bpm + 10).coerceIn(72, 136),
             musicalKey = "A Dorian",
@@ -119,8 +114,7 @@ object NeuroForgeController {
 }
 
 /**
- * Major NeuroForge section displaying Best-of-N Taste-Optimized synthetic tracks with
- * procedural VQ-VAE-tinted artwork, `% Taste Match` pills, acoustic tags, and Forge/Mutate buttons.
+ * Native MaterialTheme NeuroForge section displaying Best-of-N Taste-Optimized synthetic tracks.
  */
 @Composable
 fun NeuroForgeScreen(
@@ -131,46 +125,47 @@ fun NeuroForgeScreen(
     val uiState by NeuroForgeController.state.collectAsState()
     val hw by HardwareAudioDetector.activeProfile.collectAsState()
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFF0C0E17))
-            .padding(horizontal = 18.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.fillMaxSize(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column {
-                Text("NeuroForge", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Best-of-N Synthetic Music • Mastered for ${hw.dacName}",
-                    color = Color(0xFF3CE3D6),
-                    fontSize = 11.sp,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onOpenDeepAnalysis) {
-                    Text("Agents", color = Color(0xFF7C6CFF), fontSize = 11.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text("NeuroForge", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "Mastered for ${hw.dacName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                OutlinedButton(onClick = onBack) {
-                    Text("Done", color = Color(0xFF3CE3D6), fontSize = 11.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onOpenDeepAnalysis) { Text("Intelligence") }
+                    OutlinedButton(onClick = onBack) { Text("Done") }
                 }
             }
-        }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(uiState.tracks, key = { it.trackId }) { track ->
-                ForgedTrackCard(
-                    track = track,
-                    onForgeSimilar = { NeuroForgeController.forgeSimilar(track) },
-                    onMutateVibe = { NeuroForgeController.mutateVibe(track) },
-                )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(uiState.tracks, key = { it.trackId }) { track ->
+                    ForgedTrackCard(
+                        track = track,
+                        onForgeSimilar = { NeuroForgeController.forgeSimilar(track) },
+                        onMutateVibe = { NeuroForgeController.mutateVibe(track) },
+                    )
+                }
             }
         }
     }
@@ -182,77 +177,51 @@ private fun ForgedTrackCard(
     onForgeSimilar: () -> Unit,
     onMutateVibe: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xCC161A2C))
-            .border(1.dp, Color(0x333CE3D6), RoundedCornerShape(20.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Procedural VQ-VAE-tinted album artwork
-            ProceduralVqVaeArt(
-                regimeId = track.regimeId,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(14.dp)),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(track.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "${track.bpm} BPM • ${track.musicalKey} • ${track.brainwaveBand} • Regime #${track.regimeId}",
-                    color = Color.White.copy(alpha = 0.68f),
-                    fontSize = 11.sp,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ProceduralVqVaeArt(
+                    regimeId = track.regimeId,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(MaterialTheme.shapes.medium),
                 )
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0x443CE3D6))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        Text(
-                            "${track.tasteMatchPct.roundToInt()}% Taste Match",
-                            color = Color(0xFF3CE3D6),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    if (track.cachedLocally) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(Color(0x337C6CFF))
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Text("FLAC/Opus Cached", color = Color.White, fontSize = 10.sp)
-                        }
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(track.title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "${track.bpm} BPM • ${track.musicalKey} • ${track.brainwaveBand}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${track.tasteMatchPct.roundToInt()}% Taste Match" +
+                            if (track.cachedLocally) " • Cached" else "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Button(
-                onClick = onForgeSimilar,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7C6CFF)),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Forge Similar", color = Color.White, fontSize = 12.sp)
-            }
-            OutlinedButton(
-                onClick = onMutateVibe,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text("Mutate Vibe", color = Color(0xFF3CE3D6), fontSize = 12.sp)
+                Button(onClick = onForgeSimilar, modifier = Modifier.weight(1f)) {
+                    Text("Forge Similar")
+                }
+                OutlinedButton(onClick = onMutateVibe, modifier = Modifier.weight(1f)) {
+                    Text("Mutate Vibe")
+                }
             }
         }
     }
@@ -263,15 +232,16 @@ private fun ProceduralVqVaeArt(
     regimeId: Int,
     modifier: Modifier = Modifier,
 ) {
-    val hueShift = (regimeId * 37) % 360
-    val c1 = Color.hsl(hueShift.toFloat(), 0.72f, 0.45f)
-    val c2 = Color.hsl(((hueShift + 110) % 360).toFloat(), 0.78f, 0.35f)
+    val c1 = MaterialTheme.colorScheme.primary
+    val c2 = MaterialTheme.colorScheme.tertiary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
     Canvas(modifier = modifier) {
         drawRect(Brush.linearGradient(listOf(c1, c2)))
+        val offsetFactor = ((regimeId % 5) * 0.12f) + 0.25f
         drawCircle(
-            color = Color.White.copy(alpha = 0.25f),
-            radius = size.minDimension * 0.32f,
-            center = Offset(size.width * 0.65f, size.height * 0.35f),
+            color = onPrimary.copy(alpha = 0.22f),
+            radius = size.minDimension * 0.30f,
+            center = Offset(size.width * offsetFactor, size.height * 0.38f),
         )
     }
 }
