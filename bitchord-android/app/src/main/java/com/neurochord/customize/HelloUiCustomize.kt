@@ -79,6 +79,7 @@ data class HelloUiThemeConfig(
     companion object {
         fun defaultHomeWidgets(): List<HomeWidgetSlot> = listOf(
             HomeWidgetSlot("daylist", "NeuroStream Daylist", true, true),
+            HomeWidgetSlot("forged_for_you", "Forged For You (NeuroForge)", true, true),
             HomeWidgetSlot("mood_pilot", "Mood Pilot Dial", true, false),
             HomeWidgetSlot("audio_fx_dac", "Audio FX, DAC & Atmos Quick-Bar", true, true),
             HomeWidgetSlot("neural_strip", "Neural Agents & Deep Analysis Strip", true, true),

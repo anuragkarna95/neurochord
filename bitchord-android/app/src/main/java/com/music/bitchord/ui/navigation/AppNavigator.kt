@@ -58,6 +58,12 @@ sealed interface AppRoute {
 
     /** NeuroChord Neuro-Taste Lab (psychoacoustic radar, burnout feed, encrypted settings). */
     data object NeuroTasteLab : AppRoute
+
+    /** NeuroChord NeuroForge (Best-of-N Taste-Optimized Synthetic Music Engine). */
+    data object NeuroForge : AppRoute
+
+    /** NeuroChord Deep Analysis & PyTorch Agent Inspector. */
+    data object DeepAnalysisInspector : AppRoute
 }
 
 /**

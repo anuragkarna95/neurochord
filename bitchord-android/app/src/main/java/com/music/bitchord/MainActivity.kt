@@ -3348,6 +3348,15 @@ private fun BitChordApp(
                             com.bitchord.neuro.ui.NeuroTasteLabScreen(
                                 onBack = { navigator.pop() },
                             )
+                        } else if (pageRoute == AppRoute.NeuroForge) {
+                            com.neurochord.ui.neuroforge.NeuroForgeScreen(
+                                onBack = { navigator.pop() },
+                                onOpenDeepAnalysis = { navigator.push(AppRoute.DeepAnalysisInspector) },
+                            )
+                        } else if (pageRoute == AppRoute.DeepAnalysisInspector) {
+                            com.neurochord.ui.DeepAnalysisInspectorScreen(
+                                onBack = { navigator.pop() },
+                            )
                         } else if (pageRoute is AppRoute.SettingsChoice) {
                             SettingsChoicePage(
                                 choice = pageRoute.choice,
@@ -4087,6 +4096,8 @@ private fun BitChordApp(
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.NeuroTasteLab -> "Neuro-Taste Lab"
+                        AppRoute.NeuroForge -> "NeuroForge"
+                        AppRoute.DeepAnalysisInspector -> "Deep Analysis & Agents"
                         AppRoute.Replay -> stringResource(R.string.replay)
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()

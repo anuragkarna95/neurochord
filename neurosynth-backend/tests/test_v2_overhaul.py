@@ -140,3 +140,47 @@ def test_narada_stream_executes_hardware_and_atmos_tool_calls() -> None:
     assert body["actions"][0]["arguments"]["castor_switch_mode"] == "UUDD"
     assert body["actions"][0]["arguments"]["bit_perfect"] is True
     assert len(body["agent_traces"]) >= 1
+
+
+def test_neuroforge_best_of_n_reranking_and_feed() -> None:
+    gen_resp = client.post(
+        "/v1/neuroforge/generate",
+        json={
+            "vibe_seed": "Twilight Castor Pro Drift",
+            "target_bpm": 88.0,
+            "musical_key": "F minor",
+            "brainwave_band": "theta",
+            "regime_id": 7,
+            "hardware_profile": {"output_type": "USB_DAC", "dac_name": "Audiocular CX31993", "iem_model": "KZ_CASTOR_PRO"},
+            "n_candidates": 3,
+        },
+    )
+    assert gen_resp.status_code == 200
+    body = gen_resp.json()
+    assert body["candidates_evaluated"] == 3
+    assert body["rejected_count"] == 2
+    assert body["persisted_only_top_1"] is True
+    winner_id = body["winner"]["candidate_id"]
+    assert 0.0 <= body["winner"]["taste_match_score"] <= 100.0
+
+    feed = client.get("/v1/neuroforge/feed")
+    assert feed.status_code == 200
+    assert any(t["track_id"] == winner_id for t in feed.json()["tracks"])
+
+    fb = client.post("/v1/neuroforge/feedback", json={"track_id": winner_id, "liked": True, "completion_ratio": 0.96})
+    assert fb.status_code == 200
+    assert fb.json()["skip_gru_update"]["status"] == "trained"
+
+
+def test_merged_stream_replan_and_sft_jsonl_export() -> None:
+    ms = client.post("/v1/neuro/merged-stream", json={"current_bpm": 112.0, "target_feel": "Cosmic Awe"})
+    assert ms.status_code == 200
+    assert ms.json()["playlist_name"] == "NeuroStream"
+
+    rp = client.post("/v1/neuro/replan", json={"skipped_track_id": "skip_99", "skip_latency_ms": 3200, "current_bpm": 128.0})
+    assert rp.status_code == 200
+    assert rp.json()["replanned"] is True
+    assert rp.json()["mode"] == "ACTIVE_PROBE"
+
+    sft = client.get("/v1/neuro/export-sft-jsonl")
+    assert sft.status_code == 200
