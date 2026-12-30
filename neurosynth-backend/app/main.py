@@ -326,127 +326,14 @@ def manage_neural_agents(req: AgentManageRequest) -> dict[str, Any]:
     return {"status": "invalid_action", "supported": ["list", "spawn", "train", "query", "dispose"]}
 
 
-@app.post("/v1/narada/stream", response_model=NaradaStreamResponse)
-def narada_stream(
-    req: NaradaRequest,
-    x_gemini_api_key: Optional[str] = Header(default=None),
-) -> NaradaStreamResponse:
-    """Narada deeply integrated AI companion with live ScreenContext & executable tool calls."""
-    msg = req.message.lower()
-    ctx = req.screen_context
-    actions: list[NaradaActionChip] = []
-    traces: list[str] = [
-        f"ScreenContext: {ctx.current_screen} | DAC={ctx.hardware_profile.get('dac_name', 'Speaker')}",
-        f"PyTorch Agents active: {len(agent_factory.models)}/8",
-    ]
-    frustration = analytics_bus.frustration_summary()["frustration_score"]
+@app.post("/v1/narada/stream")
+def narada_stream_removed() -> Any:
+    """Narada chat was removed in NeuroChord v2.1; return 410 Gone."""
+    from fastapi.responses import JSONResponse
 
-    if any(k in msg for k in ("castor", "dac", "bit perfect", "bit-perfect", "uudd", "uddd", "ddud", "uuuu")):
-        sw = next((s for s in ("UUDD", "UDDD", "DDUD", "UUUU") if s.lower() in msg), "UUDD")
-        bit_perfect = "bit perfect" in msg or "bit-perfect" in msg or "direct" in msg
-        actions.append(
-            NaradaActionChip(
-                tool_name="set_hardware_profile",
-                label=f"Castor Pro [{sw}]" + (" • Bit-Perfect" if bit_perfect else " • Dual-DD DSP"),
-                arguments={"iem_model": "KZ_CASTOR_PRO", "castor_switch_mode": sw, "bit_perfect": bit_perfect},
-            )
-        )
-        reply = (
-            f"Tuned your hardware chain for KZ Castor Pro [{sw}]"
-            + (" in Bit-Perfect Direct mode." if bit_perfect else " with Dual-10mm crossover fill & -2.2 dB headroom.")
-        )
-    elif any(k in msg for k in ("atmos", "spatial", "concert", "3d")):
-        mode = "CONCERT_HALL" if "concert" in msg else ("INTIMATE_ROOM" if "intimate" in msg else "STUDIO")
-        actions.append(
-            NaradaActionChip(
-                tool_name="set_spatial_atmos",
-                label=f"3D Virtual Atmos • {mode.replace('_', ' ').title()}",
-                arguments={"virtual_atmos_mode": mode},
-            )
-        )
-        reply = f"Engaged 3D Virtual Atmos ({mode.replace('_', ' ').title()}) with HRTF height reflections."
-    elif any(k in msg for k in ("vocal", "sing", "karaoke", "neurosing", "instrumental")):
-        level = 0.15 if any(k in msg for k in ("remove", "off", "karaoke", "instrumental", "sing")) else 1.25
-        actions.append(
-            NaradaActionChip(
-                tool_name="set_vocal_level",
-                label=f"NeuroSing Vocals → {int(level * 100)}%",
-                arguments={"vocal_gain": level},
-            )
-        )
-        reply = f"Adjusted vocal stem gain to {int(level * 100)}% via real-time QNN/Mid-Side separation."
-    elif any(k in msg for k in ("warm", "clarity", "bass", "reverb", "tape", "eq")):
-        actions.append(
-            NaradaActionChip(
-                tool_name="set_sound_profile",
-                label="Studio Clarity + Warm Tape",
-                arguments={"clarity_db": 2.0, "warmth": 0.35, "sub_bass_db": 1.8, "reverb_wet": 0.18, "width": 1.15},
-            )
-        )
-        reply = "Applied 32-bit float Studio Clarity (+2.0 dB air), Sub-Bass Punch (+1.8 dB), and gentle Analog Tape Warmth."
-    elif any(k in msg for k in ("next", "queue", "vibe", "genre", "swipe", "chill", "focus", "nostalgia")):
-        vibe = "Dark Synthwave" if "focus" in msg else ("Lo-Fi Nostalgia" if "nostalgia" in msg else "Indie Acoustic")
-        actions.append(
-            NaradaActionChip(
-                tool_name="steer_play_next_deck",
-                label=f"Steer Play-Next Deck → {vibe}",
-                arguments={"genre_or_mood": vibe},
-            )
-        )
-        reply = f"Re-ranked your 5-card Play-Next horizontal deck around {vibe} to hit Card 0 with zero extra swipes."
-    elif any(k in msg for k in ("lyric", "mean", "explain")):
-        line = ctx.current_lyric_line or "the current chorus"
-        actions.append(
-            NaradaActionChip(
-                tool_name="explain_current_lyric",
-                label="Analyze Lyric & Dissonance",
-                arguments={"lyric_line": line},
-                undoable=False,
-            )
-        )
-        reply = f"Analyzing \"{line}\" in {ctx.track_title or 'this track'}: it creates Huron ITPRA contrastive valence between semantic longing and harmonic resolution."
-    elif any(k in msg for k in ("theme", "blur", "oled", "black", "glass", "equalizer")):
-        oled = "oled" in msg or "black" in msg
-        actions.append(
-            NaradaActionChip(
-                tool_name="adjust_ui_theme",
-                label="OLED Pitch-Black + Glass Tune" if oled else "Tune Glass & Equalizer",
-                arguments={"oled_black": oled, "eq_opacity": 0.14, "haze_blur": 24.0},
-            )
-        )
-        reply = "Updated your Hello-UI glass theme and background equalizer opacity."
-    elif any(k in msg for k in ("spawn", "agent", "specialist")):
-        res = agent_factory.spawn_neural_agent("late_night_vibe", "User-requested ephemeral specialist")
-        traces.append(f"AgentFactory: {res['status']} (active={res.get('active_count')})")
-        actions.append(
-            NaradaActionChip(
-                tool_name="spawn_or_dispose_neural_agent",
-                label="Spawned Ephemeral Agent: late_night_vibe",
-                arguments={"action": "spawn", "name": "late_night_vibe"},
-            )
-        )
-        reply = f"Spawned ephemeral PyTorch specialist `late_night_vibe` ({res['status']})."
-    else:
-        actions.append(
-            NaradaActionChip(
-                tool_name="set_entrainment",
-                label="Alpha 10 Hz Focus Entrainment",
-                arguments={"enabled": True, "hz": 10.0, "mix_db": -21.0},
-            )
-        )
-        reply = (
-            f"Narada is synced with {ctx.track_title or 'your session'} on "
-            f"{ctx.hardware_profile.get('dac_name', 'your current audio output')}. "
-            "Ask me to tune KZ Castor Pro, switch 3D Atmos, dial NeuroSing vocals, steer your Play-Next deck, or explain any lyric."
-        )
-
-    return NaradaStreamResponse(
-        reply=reply,
-        actions=actions,
-        agent_traces=traces,
-        frustration_score=frustration,
-        active_regime_id=0,
-        model_used=HYDROGEN_MODEL if x_gemini_api_key else f"{HYDROGEN_MODEL}-local-fallback",
+    return JSONResponse(
+        status_code=410,
+        content={"detail": "Narada chat endpoint has been removed in NeuroChord v2.1."},
     )
 
 
@@ -486,11 +373,18 @@ class ReplanRequest(BaseModel):
     target_feel: str = "Lucid Nostalgia"
 
 
+@app.post("/v1/neuro/event")
+def ingest_telemetry_event(req: SwipeFeedbackRequest) -> dict[str, Any]:
+    """Silent fire-and-forget telemetry ingestion training PyTorch agents & unsupervised core."""
+    return log_swipe_feedback(req)
+
+
 @app.post("/v1/neuro/merged-stream")
 def merged_stream(req: NextDeckRequest) -> dict[str, Any]:
     return build_next_deck(req)
 
 
+@app.post("/v1/neuro/merged-stream/replan")
 @app.post("/v1/neuro/replan")
 def replan_on_instant_skip(req: ReplanRequest) -> dict[str, Any]:
     analytics_bus.log_event(

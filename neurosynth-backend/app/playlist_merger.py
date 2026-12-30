@@ -47,8 +47,8 @@ class TriPoolPlaylistMerger:
         anchor_pool = [
             {
                 "pool": "anchor_pool",
-                "genre": genres[0] if len(genres) > 0 else "Indie Acoustic",
-                "vibe": f"{current_mood} • High Familiarity",
+                "genre": "Harmonic Match",
+                "vibe": "Harmonic Match • Next",
                 "query": f"{anchor_artist}{target_feel.lower()} {int(round(current_bpm))} bpm",
                 "bpm": round(current_bpm, 1),
                 "preset": "Studio Clarity",
@@ -58,8 +58,8 @@ class TriPoolPlaylistMerger:
             },
             {
                 "pool": "anchor_pool",
-                "genre": genres[0] if len(genres) > 0 else "Indie Acoustic",
-                "vibe": "Indie Acoustic • Warm",
+                "genre": "Fresh Twist",
+                "vibe": "Fresh Twist • Next",
                 "query": f"indie acoustic warm vocals {int(round(max(72.0, current_bpm - 10)))} bpm",
                 "bpm": round(max(72.0, current_bpm - 10), 1),
                 "preset": "Acoustic Unplugged",
@@ -72,8 +72,8 @@ class TriPoolPlaylistMerger:
         trajectory_pool = [
             {
                 "pool": "trajectory_pool",
-                "genre": genres[1] if len(genres) > 1 else "Dark Synthwave",
-                "vibe": "Dark Synthwave • Focus",
+                "genre": "Comfort Anchor",
+                "vibe": "Comfort Anchor • Next",
                 "query": f"dark synthwave melodic focus {int(round(min(138.0, current_bpm + 10)))} bpm",
                 "bpm": round(min(138.0, current_bpm + 10), 1),
                 "preset": "Cyberpunk Synth",
@@ -83,8 +83,8 @@ class TriPoolPlaylistMerger:
             },
             {
                 "pool": "trajectory_pool",
-                "genre": genres[2] if len(genres) > 2 else "Hindi Melodic",
-                "vibe": "Hindi/Melodic • Nostalgia",
+                "genre": "Tempo Lift",
+                "vibe": "Tempo Lift • Next",
                 "query": f"melodic hindi indie lo-fi nostalgia {int(round(max(74.0, current_bpm - 8)))} bpm",
                 "bpm": round(max(74.0, current_bpm - 8), 1),
                 "preset": "Lo-Fi Warm Tape",
@@ -97,8 +97,8 @@ class TriPoolPlaylistMerger:
         probe_pool = [
             {
                 "pool": "probe_pool",
-                "genre": "Active Probe",
-                "vibe": "Active Probe • Discovery",
+                "genre": "Discovery",
+                "vibe": "Discovery • Next",
                 "query": f"cinematic polyrhythmic orchestral electronic awe {int(round(current_bpm + 6))} bpm",
                 "bpm": round(current_bpm + 6, 1),
                 "preset": "Orchestral Epic",

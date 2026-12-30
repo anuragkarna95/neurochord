@@ -1,5 +1,13 @@
 package com.neurochord.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +22,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import com.music.bitchord.ui.theme.NeuroChordMotion
+import com.music.bitchord.ui.theme.bouncyPress
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -59,6 +70,8 @@ import com.bitchord.neuro.NeuroHub
 import com.bitchord.synth.NeuroSynthController
 import com.bitchord.synth.SynthPreset
 import com.bitchord.synth.UniqueFeelTarget
+import com.music.bitchord.ui.theme.NeuroChordTokens
+import androidx.compose.foundation.BorderStroke
 import com.neurochord.audio.VirtualAtmosMode
 import com.neurochord.audio.hardware.CastorSwitchPosition
 import com.neurochord.audio.hardware.CastorVariant
@@ -87,7 +100,11 @@ fun FadedBackgroundEqualizer(
     val themeCfg by HelloUiCustomizeStore.config.collectAsState()
     if (!themeCfg.equalizerEnabled) return
 
-    val accent = MaterialTheme.colorScheme.primary
+    val accent by animateColorAsState(
+        targetValue = MaterialTheme.colorScheme.primary,
+        animationSpec = tween(durationMillis = 500),
+        label = "eq_ambient_glow",
+    )
     val maxAlpha = themeCfg.equalizerOpacity.coerceIn(0.03f, 0.08f)
     val lerped = remember { FloatArray(32) { 0.04f } }
     val frameTick = remember { mutableLongStateOf(0L) }
@@ -146,25 +163,41 @@ fun NativeHardwareMetadataLine(
     modifier: Modifier = Modifier,
 ) {
     val atmos by DolbyAtmosController.status.collectAsState()
+    val audioCfg by NeuroSynthController.audiophileConfig.collectAsState()
+    val iemShort = if (profile.iemModel == IemModel.KZ_CASTOR_PRO) " • Castor Pro" else ""
     val label = when {
         profile.outputType == HardwareOutputType.USB_DAC ->
-            "USB DAC • ${profile.bitDepth}-bit/${profile.sampleRateHz / 1000}kHz"
+            "Audiocular DAC • ${profile.bitDepth}-bit$iemShort"
         atmos.spatializerEnabled || atmos.virtualAtmosMode != VirtualAtmosMode.OFF ->
             "Dolby Atmos"
-        else -> profile.outputType.label
+        else -> "${profile.outputType.label}$iemShort"
     }
     Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f),
+        shape = CircleShape,
+        color = NeuroChordTokens.GlassSurface,
+        border = BorderStroke(1.dp, NeuroChordTokens.GlassSpecularRim),
         modifier = modifier.clickable(onClick = onClick),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            maxLines = 1,
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (audioCfg.bitPerfectDirect) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(NeuroChordTokens.Success),
+                )
+            }
+            Text(
+                text = label,
+                style = NeuroChordTokens.MonoSm,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -198,7 +231,8 @@ fun NativeUpNextSifterRow(
 
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+        color = NeuroChordTokens.GlassSurface,
+        border = BorderStroke(1.dp, NeuroChordTokens.GlassSpecularRim),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -235,20 +269,20 @@ fun NativeUpNextSifterRow(
                         )
                     }
                     Surface(
-                        shape = MaterialTheme.shapes.small,
+                        shape = CircleShape,
                         color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
                             text = "${card.genreLabel} • Next",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = NeuroChordTokens.MonoXs,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
                 }
             }
 
-            // Subtle • • • • • page indicator dots
+            // Morphing 6dp circle -> 12dp pill page indicator dots (springTap)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -256,10 +290,16 @@ fun NativeUpNextSifterRow(
             ) {
                 repeat(deckState.cards.size) { idx ->
                     val active = idx == pagerState.currentPage
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 12.dp else 6.dp,
+                        animationSpec = NeuroChordMotion.springTap(),
+                        label = "pager_dot_$idx",
+                    )
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 3.dp)
-                            .size(if (active) 6.dp else 4.dp)
+                            .width(dotWidth)
+                            .height(6.dp)
                             .clip(CircleShape)
                             .background(
                                 if (active) {
@@ -293,7 +333,7 @@ fun UnifiedAudioHardwareSheet(
     val ctx = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Sound & EQ", "Hardware", "AI Mood")
+    val tabs = listOf("Sound", "Hardware", "Mood")
 
     val hw by HardwareAudioDetector.activeProfile.collectAsState()
     val atmos by DolbyAtmosController.status.collectAsState()
@@ -304,14 +344,15 @@ fun UnifiedAudioHardwareSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = NeuroChordTokens.SheetTopShape,
+        containerColor = NeuroChordTokens.GlassSurface,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = NeuroChordTokens.PageMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             PrimaryTabRow(selectedTabIndex = selectedTab) {
@@ -324,9 +365,40 @@ fun UnifiedAudioHardwareSheet(
                 }
             }
 
-            when (selectedTab) {
-                // Tab 0: Sound & EQ
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = {
+                    (fadeIn(NeuroChordMotion.springTap()) + slideInVertically(NeuroChordMotion.springTap()) { it / 12 }) togetherWith
+                        fadeOut(tween(durationMillis = 120))
+                },
+                label = "audio_hw_tab_content",
+            ) { tab ->
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    when (tab) {
+                // Tab 0: Sound (Reference Bypass ON by default + EQ + NeuroSing + Clarity/Warmth)
                 0 -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Reference Bypass (Bit-Exact)", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "Zero-copy Media3 PCM passthrough when ON",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = audioCfg.bitPerfectDirect,
+                            onCheckedChange = { direct ->
+                                HardwareAudioDetector.updateCurrentDeviceBinding(bitPerfectDirect = direct)
+                                NeuroSynthController.updateAudiophileConfig { it.copy(bitPerfectDirect = direct) }
+                            },
+                        )
+                    }
+
                     Text("Curated Feel Presets", style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SynthPreset.entries.forEach { preset ->
@@ -516,6 +588,8 @@ fun UnifiedAudioHardwareSheet(
                             modifier = Modifier.weight(1f),
                         ) { Text("Appearance") }
                     }
+                }
+            }
                 }
             }
             Spacer(Modifier.height(14.dp))

@@ -43,7 +43,7 @@ data class FftSpectrumFrame(
 
 @Immutable
 data class AudiophileDspConfig(
-    val bitPerfectDirect: Boolean = false,
+    val bitPerfectDirect: Boolean = true, // Reference Bypass ON by default for bit-exact passthrough
     val harmonicExciterAmount: Float = 0.0f,
     val clarityEnhancerDb: Float = 0.0f,
     val analogTapeWarmth: Float = 0.0f,

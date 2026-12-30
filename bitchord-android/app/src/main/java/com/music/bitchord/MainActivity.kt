@@ -67,7 +67,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
@@ -2941,7 +2940,6 @@ private fun BitChordApp(
             },
         )
 
-        var showNaradaSheet by remember { mutableStateOf(false) }
         var showUnifiedAudioSheet by remember { mutableStateOf(false) }
         var showPersonalizeSheet by remember { mutableStateOf(false) }
         val activeHwProfile by com.neurochord.audio.hardware.HardwareAudioDetector.activeProfile.collectAsState()
@@ -2976,9 +2974,9 @@ private fun BitChordApp(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = 8.dp, start = 16.dp, end = 16.dp),
+                .padding(top = 8.dp, start = 20.dp, end = 20.dp),
         ) {
-            // Single clean native metadata line + 2 monochrome icons (Sparkle -> Narada, Sliders -> Audio/HW)
+            // Single clean mono metadata line + ONE monochrome Sliders icon
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2990,21 +2988,12 @@ private fun BitChordApp(
                     profile = activeHwProfile,
                     onClick = { showUnifiedAudioSheet = true },
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { showNaradaSheet = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = "Narada",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    IconButton(onClick = { showUnifiedAudioSheet = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tune,
-                            contentDescription = "Audio & Hardware",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
+                IconButton(onClick = { showUnifiedAudioSheet = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Tune,
+                        contentDescription = "Audio & Hardware",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
             // Subtle native Up Next horizontal Play-Next sifter wired directly to live Media3 queue
@@ -3013,19 +3002,6 @@ private fun BitChordApp(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 14.dp),
-            )
-        }
-        if (showNaradaSheet) {
-            com.neurochord.narada.NaradaModalSheet(
-                currentScreen = "NowPlaying",
-                trackId = displayedSong.videoId,
-                trackTitle = displayedSong.title,
-                trackArtist = displayedSong.artist,
-                onDismiss = { showNaradaSheet = false },
-                onOpenIntelligence = {
-                    dismissPlayer()
-                    navigator.push(AppRoute.DeepAnalysisInspector)
-                },
             )
         }
         if (showUnifiedAudioSheet) {

@@ -4,6 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import com.bitchord.synth.entrainment.BrainwaveEntrainmentGenerator
 import com.music.bitchord.playback.audio.AudioBlock
+import com.neurochord.audio.AudiophileDspConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -18,9 +19,26 @@ import kotlin.math.sin
 class AiSynthAudioProcessorTest {
 
     @Test
+    fun referenceModeIsDefaultAndReturnsIsActiveFalseForZeroCopyPassthrough() {
+        val processor = AiSynthAudioProcessor()
+        val format = AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT)
+        processor.configure(format)
+        processor.flush()
+
+        // Reference Bypass is ON by default -> isActive() MUST be false for zero-copy passthrough
+        assertFalse("Expected Reference Bypass ON by default -> isActive() == false", processor.isActive())
+
+        // Disabling Reference Bypass + enabling preset activates processing
+        processor.updateAudiophileConfig(AudiophileDspConfig(bitPerfectDirect = false))
+        processor.updateState(SynthEngineState(preset = SynthPreset.STUDIO_CLARITY))
+        assertTrue("Expected isActive() == true when DSP explicitly engaged", processor.isActive())
+    }
+
+    @Test
     fun bypassesAudioBitIdenticallyWhenOriginalAndEntrainmentOff() {
         val processor = AiSynthAudioProcessor()
         processor.configure(48_000, 2)
+        processor.updateAudiophileConfig(AudiophileDspConfig(bitPerfectDirect = true))
         processor.updateState(SynthEngineState(preset = SynthPreset.ORIGINAL, entrainmentEnabled = false))
 
         assertFalse(processor.isEngaged)
@@ -42,6 +60,7 @@ class AiSynthAudioProcessorTest {
     fun binauralEntrainmentProducesDistinctStereoChannelsWithinSafeBounds() {
         val processor = AiSynthAudioProcessor()
         processor.configure(48_000, 2)
+        processor.updateAudiophileConfig(AudiophileDspConfig(bitPerfectDirect = false))
         processor.updateState(
             SynthEngineState(
                 preset = SynthPreset.ORIGINAL,
@@ -104,6 +123,7 @@ class AiSynthAudioProcessorTest {
         val format = AudioProcessor.AudioFormat(44_100, 2, C.ENCODING_PCM_16BIT)
         processor.configure(format)
         processor.flush()
+        processor.updateAudiophileConfig(AudiophileDspConfig(bitPerfectDirect = false))
         processor.updateState(
             SynthEngineState(
                 preset = SynthPreset.LOFI_WARM_TAPE,

@@ -121,25 +121,23 @@ def test_pytorch_agent_lifecycle_spawn_train_query_dispose() -> None:
     assert r_prot.json()["status"] == "protected"
 
 
-def test_narada_stream_executes_hardware_and_atmos_tool_calls() -> None:
-    resp = client.post(
-        "/v1/narada/stream",
+def test_narada_endpoint_returns_410_gone_and_neuro_event_ingests() -> None:
+    resp = client.post("/v1/narada/stream", json={"message": "hello"})
+    assert resp.status_code == 410
+
+    ev = client.post(
+        "/v1/neuro/event",
         json={
-            "message": "Tune my KZ Castor Pro on UUDD with bit-perfect mode",
-            "screen_context": {
-                "current_screen": "NowPlaying",
-                "track_title": "Let It Happen",
-                "hardware_profile": {"dac_name": "Audiocular CX31993"},
-            },
+            "track_id": "evt_1",
+            "title": "Silent Event",
+            "artist": "Artist",
+            "bpm": 100.0,
+            "completion_ratio": 0.92,
+            "swipes_to_accept": 0,
         },
     )
-    assert resp.status_code == 200
-    body = resp.json()
-    assert len(body["actions"]) == 1
-    assert body["actions"][0]["tool_name"] == "set_hardware_profile"
-    assert body["actions"][0]["arguments"]["castor_switch_mode"] == "UUDD"
-    assert body["actions"][0]["arguments"]["bit_perfect"] is True
-    assert len(body["agent_traces"]) >= 1
+    assert ev.status_code == 200
+    assert ev.json()["skip_gru_update"]["status"] == "trained"
 
 
 def test_neuroforge_best_of_n_reranking_and_feed() -> None:
