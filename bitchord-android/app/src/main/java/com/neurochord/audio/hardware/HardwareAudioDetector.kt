@@ -140,14 +140,15 @@ object HardwareAudioDetector {
         val iem = saved?.iemModel ?: recognized.defaultIem
         val variant = saved?.castorVariant ?: CastorVariant.IMPROVED_BASS_BLACK
         val sw = saved?.castorSwitch ?: CastorSwitchPosition.UUDD
-        val bitPerfect = saved?.bitPerfectDirect ?: false
+        val bitPerfect = saved?.bitPerfectDirect ?: true // Reference Mode ON by default
         val headroom = saved?.preAmpHeadroomDb ?: recognized.defaultHeadroomDb
 
+        // Match native track sample rate (48 kHz default for Opus) — never blindly force 384 kHz upsampling
         val (negotiatedSr, negotiatedBits, bypassOk) = configureAndroid16UsbMixer(
             am = am,
             usbDevice = dev,
             preferBitPerfect = bitPerfect,
-            fallbackSr = recognized.maxSampleRateHz,
+            targetTrackSampleRateHz = 48_000,
             fallbackBits = recognized.maxBitDepth,
         )
 
@@ -207,18 +208,18 @@ object HardwareAudioDetector {
 
     /**
      * Queries Android 14+/16 `AudioManager.getSupportedMixerAttributes(usbDevice)` and requests
-     * `MIXER_BEHAVIOR_BIT_PERFECT` (in Direct mode) or the highest native 32-bit float / PCM
-     * sample rate up to 384 kHz via `setPreferredMixerAttributes()` — zero Developer Options needed.
+     * `MIXER_BEHAVIOR_BIT_PERFECT` matching the track's native sample rate (e.g. 48 kHz for Opus,
+     * 44.1/96/192 kHz for local FLAC) — never blindly forcing 384 kHz upsampling.
      */
     private fun configureAndroid16UsbMixer(
         am: AudioManager,
         usbDevice: AudioDeviceInfo,
         preferBitPerfect: Boolean,
-        fallbackSr: Int,
+        targetTrackSampleRateHz: Int,
         fallbackBits: Int,
     ): Triple<Int, Int, Boolean> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return Triple(fallbackSr, fallbackBits, false)
+            return Triple(targetTrackSampleRateHz, fallbackBits, false)
         }
         return runCatching {
             val attrs = AudioAttributes.Builder()
@@ -226,19 +227,21 @@ object HardwareAudioDetector {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
             val supported = am.getSupportedMixerAttributes(usbDevice)
-            if (supported.isEmpty()) return Triple(fallbackSr, fallbackBits, false)
+            if (supported.isEmpty()) return Triple(targetTrackSampleRateHz, fallbackBits, false)
 
-            val chosen = if (preferBitPerfect) {
-                supported.firstOrNull { it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT }
-                    ?: supported.maxByOrNull { it.format.sampleRate }
-            } else {
-                supported.maxByOrNull { it.format.sampleRate }
-            } ?: return Triple(fallbackSr, fallbackBits, false)
+            val bitPerfectMatches = supported.filter {
+                it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
+            }
+            val pool = if (preferBitPerfect && bitPerfectMatches.isNotEmpty()) bitPerfectMatches else supported
+            // Pick exact native track sample rate match, or closest supported rate >= track rate
+            val chosen = pool.firstOrNull { it.format.sampleRate == targetTrackSampleRateHz }
+                ?: pool.minByOrNull { kotlin.math.abs(it.format.sampleRate - targetTrackSampleRateHz) }
+                ?: return Triple(targetTrackSampleRateHz, fallbackBits, false)
 
             val ok = am.setPreferredMixerAttributes(attrs, usbDevice, chosen)
-            val sr = chosen.format.sampleRate.takeIf { it > 0 } ?: fallbackSr
+            val sr = chosen.format.sampleRate.takeIf { it > 0 } ?: targetTrackSampleRateHz
             Triple(sr, 32, ok)
-        }.getOrDefault(Triple(fallbackSr, fallbackBits, false))
+        }.getOrDefault(Triple(targetTrackSampleRateHz, fallbackBits, false))
     }
 
     private fun applyProfile(profile: HardwareProfile, usbDev: AudioDeviceInfo?) {

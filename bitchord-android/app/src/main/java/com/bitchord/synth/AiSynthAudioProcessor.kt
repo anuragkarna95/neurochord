@@ -67,6 +67,14 @@ class AiSynthAudioProcessor(
         get() = !audiophileEngine.currentConfig().bitPerfectDirect &&
             (state.isProcessingActive || audiophileEngine.currentConfig().isAnyStageActive)
 
+    /**
+     * Media3 zero-copy passthrough guarantee:
+     * When Direct / Reference Mode is ON (default) OR all DSP/stem/entrainment stages are off,
+     * `isActive()` returns `false` so Media3 bypasses this processor completely with zero copy,
+     * zero headroom cut, zero Mid/Side crossover, and zero re-dithering.
+     */
+    override fun isActive(): Boolean = super.isActive() && isEngaged
+
     fun updateState(newState: SynthEngineState) {
         state = newState
         entrainment.enabled = newState.entrainmentEnabled
@@ -103,7 +111,7 @@ class AiSynthAudioProcessor(
         val audioCfg = audiophileEngine.currentConfig()
         if (audioCfg.bitPerfectDirect || (!current.isProcessingActive && !audioCfg.isAnyStageActive)) {
             if (block.channelCount == 2) {
-                // Read-only FFT tap in bypass/direct mode (zero sample mutation)
+                // Read-only FFT tap in Reference/Direct mode (zero sample mutation)
                 audiophileEngine.processStereoInPlace(block.samples, block.frameCount)
             }
             return

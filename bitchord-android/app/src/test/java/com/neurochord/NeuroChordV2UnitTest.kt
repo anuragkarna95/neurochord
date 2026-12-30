@@ -8,9 +8,12 @@ import com.neurochord.audio.hardware.CastorVariant
 import com.neurochord.audio.hardware.HardwareAudioDetector
 import com.neurochord.audio.hardware.IemModel
 import com.neurochord.audio.hardware.KzCastorProOptimizer
+import com.neurochord.bandit.AcousticCandidate
+import com.neurochord.bandit.LocalNeuroRanker
 import com.neurochord.bandit.PersonalNeuroBandit
 import com.neurochord.bandit.PlayNextDeckController
 import com.neurochord.bandit.PlayNextQueueMutator
+import com.neurochord.bandit.RecentTrackMotif
 import com.neurochord.deeplink.DeepLinkRouter
 import com.neurochord.deeplink.NeuroDeepLink
 import androidx.media3.common.MediaItem
@@ -31,6 +34,7 @@ class NeuroChordV2UnitTest {
         engine.configure(48_000)
         engine.updateConfig(
             AudiophileDspConfig(
+                bitPerfectDirect = false,
                 eqEnabled = true,
                 eq10GainsDb = listOf(2f, 1f, 0f, 0.5f, 1f, 0.5f, -0.5f, 1f, 0.5f, 1.5f),
                 harmonicExciterAmount = 0.4f,
@@ -98,6 +102,48 @@ class NeuroChordV2UnitTest {
         }
         val ranked = bandit.rankArms(listOf("Aggressive Metal", "Indie Acoustic"), ctx)
         assertEquals("Indie Acoustic", ranked.first().first)
+    }
+
+    @Test
+    fun localNeuroRankerPrioritizesHarmonicNonHabituatedTrackOnCard0() {
+        val recentWindow = listOf(
+            RecentTrackMotif(bpm = 100f, camelotCode = "8A", artist = "Repeated Artist"),
+            RecentTrackMotif(bpm = 101f, camelotCode = "8A", artist = "Repeated Artist"),
+        )
+        val harmonicFresh = AcousticCandidate(
+            videoId = "cand_harmonic",
+            title = "Harmonic Equilibrium",
+            artist = "Fresh Artist",
+            bpm = 106f, // +6% BPM (within ±12%)
+            camelotCode = "9A", // +1 Camelot compatible
+            familiarity = 0.65f,
+        )
+        val jarringJump = AcousticCandidate(
+            videoId = "cand_jarring",
+            title = "Jarring Jump",
+            artist = "Random Loud",
+            bpm = 165f, // +65% BPM jump
+            camelotCode = "3B", // Distant key
+            familiarity = 0.10f,
+        )
+        val habituatedRepeat = AcousticCandidate(
+            videoId = "cand_repeat",
+            title = "Fatigued Repeat",
+            artist = "Repeated Artist",
+            bpm = 100f,
+            camelotCode = "8A",
+            familiarity = 0.95f,
+        )
+        val deck = LocalNeuroRanker.rankForFiveCardDeck(
+            currentBpm = 100f,
+            currentCamelot = "8A",
+            candidates = listOf(jarringJump, habituatedRepeat, harmonicFresh),
+            recentWindow = recentWindow,
+            localHour = 22,
+        )
+        assertEquals("cand_harmonic", deck[0].candidate.videoId)
+        assertEquals("Harmonic Match • Next", deck[0].slotLabel)
+        assertTrue(deck[0].totalScore > deck[1].totalScore)
     }
 
     @Test
